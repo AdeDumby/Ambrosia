@@ -39,7 +39,8 @@ export default function Review() {
   const currentName = current?.filename
   useEffect(() => {
     if (currentId === undefined || currentName === undefined) return
-    playTrack({ id: currentId, filename: currentName })
+    const track = { id: currentId, filename: currentName }
+    playTrack(track, [track])
   }, [currentId, currentName, playTrack])
 
   const lastFinish = useRef(0)
@@ -107,7 +108,7 @@ export default function Review() {
         tags={current.tags}
         getTagOptions={() => allTags}
         isPlaying={isPlaying && currentTrack?.id === current.id}
-        onPlay={(id, filename) => toggleTrack({ id, filename })}
+        onPlay={(id, filename) => toggleTrack({ id, filename }, [{ id, filename }])}
         onFinish={finish}
         onDelete={() => setConfirmingDelete(true)}
         onRemoveTag={removeTag}
