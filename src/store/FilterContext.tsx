@@ -8,6 +8,8 @@ export type TagFilterState = 'include' | 'exclude'
 type FilterState = {
   matchMode: MatchMode
   setMatchMode: (value: MatchMode) => void
+  hideUnmatched: boolean
+  setHideUnmatched: (value: boolean) => void
   unreviewedOnly: boolean
   setUnreviewedOnly: (value: boolean) => void
   typeFilter: TypeFilter
@@ -26,6 +28,7 @@ const FilterContext = createContext<FilterState | null>(null)
 
 export function FilterProvider({ children }: { children: ReactNode }) {
   const [matchMode, setMatchMode] = useState<MatchMode>('any')
+  const [hideUnmatched, setHideUnmatched] = useState(true)
   const [unreviewedOnly, setUnreviewedOnly] = useState(false)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [search, setSearch] = useState('')
@@ -64,6 +67,8 @@ export function FilterProvider({ children }: { children: ReactNode }) {
       value={{
         matchMode,
         setMatchMode,
+        hideUnmatched,
+        setHideUnmatched,
         unreviewedOnly,
         setUnreviewedOnly,
         typeFilter,

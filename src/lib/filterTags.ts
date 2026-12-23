@@ -32,3 +32,37 @@ export function matchesTags(
 export function matchesSearch(normalizedName: string, terms: readonly string[]): boolean {
   return terms.every((term) => normalizedName.includes(term))
 }
+
+export type TagHiding = {
+  hideUnmatched: boolean
+  typeFilter: string
+  unreviewedOnly: boolean
+  search: string
+  selection: TagSelection
+}
+
+export function isFiltering({
+  typeFilter,
+  unreviewedOnly,
+  search,
+  selection
+}: Omit<TagHiding, 'hideUnmatched'>): boolean {
+  return (
+    typeFilter !== 'all' ||
+    unreviewedOnly ||
+    search.trim() !== '' ||
+    selection.included.length > 0 ||
+    selection.excluded.length > 0
+  )
+}
+
+export function shouldShowTag(
+  tagId: number,
+  counts: ReadonlyMap<number, number>,
+  tagFilters: Record<number, TagFilterState>,
+  hiding: boolean
+): boolean {
+  if (!hiding) return true
+  if (tagFilters[tagId] !== undefined) return true
+  return (counts.get(tagId) ?? 0) > 0
+}

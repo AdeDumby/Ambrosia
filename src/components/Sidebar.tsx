@@ -10,6 +10,7 @@ import FolderItem from './item/FolderItem'
 import InlineError from './item/InlineError'
 import SegmentedControl from './item/SegmentedControl'
 import TagItem from './item/TagItem'
+import { isFiltering, selectTags, shouldShowTag } from '../lib/filterTags'
 import { useVisibleMixtapes } from '../hooks/useVisibleMixtapes'
 import { useVisibleTracks } from '../hooks/useVisibleTracks'
 import { useFilters, type MatchMode, type TypeFilter } from '../store/FilterContext'
@@ -70,6 +71,9 @@ export default function Sidebar() {
   const {
     matchMode,
     setMatchMode,
+    hideUnmatched,
+    setHideUnmatched,
+    search,
     unreviewedOnly,
     setUnreviewedOnly,
     typeFilter,
@@ -103,6 +107,16 @@ export default function Sidebar() {
     }
     return result
   }, [visibleTracks, visibleMixtapes, typeFilter])
+
+  const hiding =
+    hideUnmatched &&
+    isFiltering({
+      typeFilter,
+      unreviewedOnly,
+      search,
+      selection: selectTags(tagFilters, new Set(tags.map((tag) => tag.id)))
+    })
+  const showTag = (tag: Tag) => shouldShowTag(tag.id, counts, tagFilters, hiding)
 
   const deleteSummary = useMemo(() => {
     if (!deleting) return null
@@ -299,7 +313,7 @@ export default function Sidebar() {
     }
   }
 
-  const ungroupedTags = tags.filter((tag) => tag.categoryId === null)
+  const ungroupedTags = tags.filter((tag) => tag.categoryId === null).filter(showTag)
 
   return (
     <aside className="sidebar">
@@ -329,6 +343,15 @@ export default function Sidebar() {
         Unreviewed only
       </label>
 
+      <label className="sidebar-checkbox">
+        <input
+          type="checkbox"
+          checked={hideUnmatched}
+          onChange={(event) => setHideUnmatched(event.target.checked)}
+        />
+        Hide tags not in the results
+      </label>
+
       <SegmentedControl<TypeFilter>
         label="Track type"
         fullWidth
@@ -347,6 +370,8 @@ export default function Sidebar() {
       >
         {categories.map((category) => {
           const protectedFolder = isProtectedFolder(category.name)
+          const folderTags = tags.filter((tag) => tag.categoryId === category.id).filter(showTag)
+          if (hiding && folderTags.length === 0) return null
           return (
             <FolderItem
               key={category.id}
@@ -371,7 +396,7 @@ export default function Sidebar() {
               onDrop={handleDrop}
               onDragEnd={resetDrag}
             >
-              {tags.filter((tag) => tag.categoryId === category.id).map(renderTag)}
+              {folderTags.map(renderTag)}
             </FolderItem>
           )
         })}

@@ -8,6 +8,8 @@ Built with Electron, React and Vite. Your library is stored in a local SQLite da
 
 ## What's new in 1.2.5
 
+- **The sidebar hides tags that are not in the results**: while you filter (a type, a search, Unreviewed only or chosen tags), tags that no shown track has are hidden, and folders left empty are hidden too. Chosen tags always stay visible so you can unselect them. It follows the **Any / All** mode: with **All** the sidebar narrows down to tags that go with every chosen tag, with **Any** it shows the tags of every track matching at least one of them. Untick **Hide tags not in the results** to see every tag again (useful with **Any**, to add more tags). Without any filter, every tag is shown.
+
 - **Check for missing tracks, and download only those**: on the Download page, **Check for missing tracks** compares a playlist with a franchise folder and lists what is missing (with its playlist number and length). **Download the N missing tracks** then fetches only those. Tracks that were deleted or made private are listed apart. New downloads also carry the YouTube video ID inside the file, so later checks are exact.
 
 - **"HTTP Error 429: Too Many Requests" is handled**: it used to fail every track one after the other. Now the first 429 pauses the download for a short wait, then Ambrosia continues by itself starting again at the track that was refused. **Gentle** is also slower (10 to 25 seconds between tracks).
