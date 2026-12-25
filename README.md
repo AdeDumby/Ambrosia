@@ -121,6 +121,7 @@ The main page lists your tracks. On the left, tags are grouped in **folders**.
 - **Rename a tag**: double-click it. **Move it to another folder**: right-click it.
 - **Merge two tags**: right-click a tag and choose **Merge with another tag**. Pick the second tag in the list, type the name the merged tag should have (it starts with the first tag's name), then click **Merge**. Every track that had either tag gets the merged one. It stays in the folder of the tag you right-clicked, and the other tag is deleted. A backup is made first. If the folder is Franchise, a later scan of a subfolder with the old name creates that tag again.
 - **Tags inside tags** (nested tags): any tag can contain other tags, as deep as you want, for example `Europe > France > Île-de-France > Paris`. Right-click a tag and choose **Add a sub-tag**, **Put inside another tag** or **Take out of its parent tag**. In the sidebar the tags form a tree you can fold with the small arrows, and the count of a tag includes the tags inside it. A sub-tag always lives in the folder of its parent: when a tag moves into another tag, or to another folder, the tags inside it come along (a tag moved to another folder leaves its parent).
+  - **Drag and drop**: drag a tag onto a tag that already contains tags to put it inside (its own sub-tags come along). Dropping on a tag with nothing inside does nothing, and neither does dropping a tag on its own parent or on one of its own sub-tags, so the first sub-tag of a tag is always made from the right-click menu.
   - Tags show with their whole path wherever they appear: `EUROPE > FRANCE > LYON`.
   - **Searching a parent finds everything under it**: choosing `Europe` in the sidebar shows the tracks tagged `Lyon`. It follows **Any / All** (with **All**, each chosen tag is satisfied by itself or by a tag inside it), and excluding a parent also excludes the tags inside it.
   - In the **+ tag** field, type any part of a path (`fra`, `lyon`, `europe > f`) to get a list of matching paths, then press Enter or click one (Up and Down move in the list, Tab completes it). You can also type a whole new path with `>` to create the missing levels: `Europe > France > Nice` creates whatever does not exist yet and tags the track with `Nice`.
@@ -133,6 +134,8 @@ The main page lists your tracks. On the left, tags are grouped in **folders**.
 ### Review
 
 Review shows your unreviewed tracks one at a time, in random order, and starts playing each one. Click tags in the folder columns to add or remove them (each column also has a field to create a new tag in that folder), then click **Finish** to mark the track as reviewed and move on. The trash button deletes it. Which folders get a column is set in **Settings > Review**.
+
+Nested tags stay tidy in the columns: a column lists only the top-level tags, and a tag that contains others shows a small arrow. Click it to open the tags inside it, and again on a deeper one, down to the level you want. Picking a tag saves it and folds the whole column back to the top, where the tags you picked are listed with their full path (`Europe > France > Lyon`, click one to remove it). Inside an opened tag, **Europe only** picks that tag itself without going deeper. A dot on a closed tag means something inside it is picked.
 
 ### Download
 

@@ -68,3 +68,18 @@
   opacity: 0.4;
   cursor: default;
 }
+
+.tag-drill {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tag-drill-children {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 12px;
+  padding-left: 8px;
+  border-left: 2px solid var(--column-color);
+}

@@ -133,6 +133,7 @@ export default function Review() {
             selectedIds={selectedIds}
             onToggle={toggleTag}
             onCreate={(name) => createTag(current.id, name, column.id)}
+            drill={{ tree, categoryId: column.id }}
           />
         ))}
         {ungrouped.length > 0 && (
@@ -142,6 +143,7 @@ export default function Review() {
             tags={ungrouped}
             selectedIds={selectedIds}
             onToggle={toggleTag}
+            drill={{ tree, categoryId: null }}
           />
         )}
       </div>

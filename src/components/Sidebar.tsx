@@ -1,4 +1,5 @@
 import { useMemo, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { errorMessage } from '../lib/errors'
 import { isProtectedFolder, MAX_FOLDER_NAME } from '../shared/folders'
 import type { Tag, TagCategory } from '../shared/types'
 import AddField from './item/AddField'
@@ -103,6 +104,8 @@ export default function Sidebar() {
   const [deleting, setDeleting] = useState<Deleting | null>(null)
   const [folderError, setFolderError] = useState<string | null>(null)
   const [draggedId, setDraggedId] = useState<number | null>(null)
+  const [draggedTagId, setDraggedTagId] = useState<number | null>(null)
+  const [tagDropId, setTagDropId] = useState<number | null>(null)
   const [dropTarget, setDropTarget] = useState<{
     id: number
     position: 'before' | 'after'
@@ -294,6 +297,39 @@ export default function Sidebar() {
     ]
   }
 
+  function canDropTag(targetId: number): boolean {
+    if (draggedTagId === null || targetId === draggedTagId) return false
+    const dragged = tree.byId.get(draggedTagId)
+    if (!dragged || dragged.parentId === targetId) return false
+    if (tree.childrenOf(targetId).length === 0) return false
+    return !tree.withDescendants(draggedTagId).has(targetId)
+  }
+
+  function resetTagDrag() {
+    setDraggedTagId(null)
+    setTagDropId(null)
+  }
+
+  async function dropTag(event: DragEvent<HTMLDivElement>, targetId: number) {
+    event.preventDefault()
+    event.stopPropagation()
+    const moved = draggedTagId
+    const allowed = canDropTag(targetId)
+    resetTagDrag()
+    if (moved === null || !allowed) return
+    setFolderError(null)
+    try {
+      await setTagParent(moved, targetId)
+      setCollapsed((previous) => {
+        const next = new Set(previous)
+        next.delete(targetId)
+        return next
+      })
+    } catch (failure) {
+      setFolderError(errorMessage(failure))
+    }
+  }
+
   function toggleBranch(id: number) {
     setCollapsed((previous) => {
       const next = new Set(previous)
@@ -309,7 +345,33 @@ export default function Sidebar() {
     const adding = addingUnder === tag.id
     return (
       <div key={tag.id} className="tag-branch">
-        <div className="tag-row" style={{ paddingLeft: depth * 14 }}>
+        <div
+          className={`tag-row ${tagDropId === tag.id ? 'drop-target' : ''} ${
+            draggedTagId === tag.id ? 'dragging' : ''
+          }`}
+          style={{ paddingLeft: depth * 14 }}
+          draggable={editingTagId !== tag.id}
+          onDragStart={(event) => {
+            event.stopPropagation()
+            event.dataTransfer.effectAllowed = 'move'
+            event.dataTransfer.setData('text/plain', `tag:${tag.id}`)
+            setDraggedTagId(tag.id)
+          }}
+          onDragOver={(event) => {
+            if (!canDropTag(tag.id)) return
+            event.preventDefault()
+            event.stopPropagation()
+            event.dataTransfer.dropEffect = 'move'
+            setTagDropId(tag.id)
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setTagDropId((current) => (current === tag.id ? null : current))
+            }
+          }}
+          onDrop={(event) => void dropTag(event, tag.id)}
+          onDragEnd={resetTagDrag}
+        >
           {shownChildren.length > 0 || adding ? (
             <button
               type="button"
