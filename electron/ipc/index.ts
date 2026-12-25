@@ -75,10 +75,17 @@ export function registerIpc(db: DatabaseSync, documentsFolder: string, dbPath: s
     },
 
     listTags: () => tags.listTags(db),
-    createTag: (name, categoryId) => {
+    createTag: (name, categoryId, parentId) => {
       assertName(name)
       if (categoryId !== null) assertId(categoryId)
-      return tags.createTag(db, name.trim(), categoryId)
+      const parent = parentId ?? null
+      if (parent !== null) assertId(parent)
+      return tags.createTag(db, name.trim(), categoryId, parent)
+    },
+    setTagParent: (tagId, parentId) => {
+      assertId(tagId)
+      if (parentId !== null) assertId(parentId)
+      tags.setTagParent(db, tagId, parentId)
     },
     tagTrack: (trackId, tagId) => {
       assertId(trackId)

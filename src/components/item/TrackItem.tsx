@@ -4,6 +4,7 @@ import { formatDuration } from '../../lib/formatDuration'
 import { MAX_FILE_STEM, splitFileName } from '../../shared/files'
 import type { TrackKind, TrackTag } from '../../shared/types'
 import InlineEdit from './InlineEdit'
+import { useTagTree } from '../../hooks/useTagTree'
 import TagBubble from './TagBubble'
 import TagInput, { type TagOption } from './TagInput'
 import TrackActions from './TrackActions'
@@ -48,6 +49,7 @@ function TrackItem({
 }: Props) {
   const [caret, setCaret] = useState<number | null>(null)
   const { stem, ext } = splitFileName(filename)
+  const tree = useTagTree()
   const ownedIds = new Set(tags.map((tag) => tag.id))
 
   function startEdit(event: MouseEvent<HTMLDivElement>) {
@@ -94,14 +96,18 @@ function TrackItem({
             {tags.map((tag) => (
               <TagBubble
                 key={tag.id}
-                name={tag.name}
+                name={tree.pathText(tag.id, tag.name)}
                 color={tag.color ?? undefined}
                 onRemove={onRemoveTag ? () => onRemoveTag(id, tag.id) : undefined}
               />
             ))}
             {onAddTag && (
               <TagInput
-                getOptions={() => getTagOptions().filter((tag) => !ownedIds.has(tag.id))}
+                getOptions={() =>
+                  getTagOptions()
+                    .filter((tag) => !ownedIds.has(tag.id))
+                    .map((tag) => ({ id: tag.id, name: tree.pathText(tag.id, tag.name) }))
+                }
                 onAdd={(tagId) => onAddTag(id, tagId)}
                 onCreate={onCreateTag ? (name) => onCreateTag(id, name) : undefined}
               />

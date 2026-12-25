@@ -29,7 +29,8 @@ export type Api = {
   deleteCategory(id: number, withTags: boolean): Promise<void>
 
   listTags(): Promise<Tag[]>
-  createTag(name: string, categoryId: number | null): Promise<Tag>
+  createTag(name: string, categoryId: number | null, parentId?: number | null): Promise<Tag>
+  setTagParent(tagId: number, parentId: number | null): Promise<void>
   tagTrack(trackId: number, tagId: number): Promise<void>
   untagTrack(trackId: number, tagId: number): Promise<boolean>
   addTagToTrackByName(trackId: number, name: string, categoryId?: number | null): Promise<boolean>

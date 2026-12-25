@@ -8,6 +8,8 @@ Built with Electron, React and Vite. Your library is stored in a local SQLite da
 
 ## What's new in 1.2.5
 
+- **Nested tags**: a tag can contain tags, shown as `Europe > France > Lyon`. Searching a parent finds everything inside it, in **Any** and **All** mode. See _Tags and folders_.
+
 - **The sidebar hides tags that are not in the results**: while you filter (a type, a search, Unreviewed only or chosen tags), tags that no shown track has are hidden, and folders left empty are hidden too. Chosen tags always stay visible so you can unselect them. It follows the **Any / All** mode: with **All** the sidebar narrows down to tags that go with every chosen tag, with **Any** it shows the tags of every track matching at least one of them. Untick **Hide tags not in the results** to see every tag again (useful with **Any**, to add more tags). Without any filter, every tag is shown.
 
 - **Check for missing tracks, and download only those**: on the Download page, **Check for missing tracks** compares a playlist with a franchise folder and lists what is missing (with its playlist number and length). **Download the N missing tracks** then fetches only those. Tracks that were deleted or made private are listed apart. New downloads also carry the YouTube video ID inside the file, so later checks are exact.
@@ -118,6 +120,12 @@ The main page lists your tracks. On the left, tags are grouped in **folders**.
 - Tag names are written with a capital letter on each word (`Sea Of Stars`). Two tags cannot differ only by case or accents.
 - **Rename a tag**: double-click it. **Move it to another folder**: right-click it.
 - **Merge two tags**: right-click a tag and choose **Merge with another tag**. Pick the second tag in the list, type the name the merged tag should have (it starts with the first tag's name), then click **Merge**. Every track that had either tag gets the merged one. It stays in the folder of the tag you right-clicked, and the other tag is deleted. A backup is made first. If the folder is Franchise, a later scan of a subfolder with the old name creates that tag again.
+- **Tags inside tags** (nested tags): any tag can contain other tags, as deep as you want, for example `Europe > France > Île-de-France > Paris`. Right-click a tag and choose **Add a sub-tag**, **Put inside another tag** or **Take out of its parent tag**. In the sidebar the tags form a tree you can fold with the small arrows, and the count of a tag includes the tags inside it. A sub-tag always lives in the folder of its parent: when a tag moves into another tag, or to another folder, the tags inside it come along (a tag moved to another folder leaves its parent).
+  - Tags show with their whole path wherever they appear: `EUROPE > FRANCE > LYON`.
+  - **Searching a parent finds everything under it**: choosing `Europe` in the sidebar shows the tracks tagged `Lyon`. It follows **Any / All** (with **All**, each chosen tag is satisfied by itself or by a tag inside it), and excluding a parent also excludes the tags inside it.
+  - In the **+ tag** field, type any part of a path (`fra`, `lyon`, `europe > f`) to get a list of matching paths, then press Enter or click one (Up and Down move in the list, Tab completes it). You can also type a whole new path with `>` to create the missing levels: `Europe > France > Nice` creates whatever does not exist yet and tags the track with `Nice`.
+  - A tag name cannot contain `>`, and names stay unique across the whole library: `Paris` can exist only once, so a tag that already lives somewhere else is refused when you type it under another parent. Merging a tag into one of its own sub-tags is refused: take it out first.
+  - A tag without a folder that still has tags inside it stays until those are gone too.
 - A tag without a folder is listed under **Ungrouped**, and disappears by itself when no track uses it.
 - **Create a folder** with the field at the top of the sidebar. Drag folders to reorder them. Double-click to rename. Right-click for **Recolor**, **Rename**, and two ways to delete: with its tags, or keeping its tags as Ungrouped. Both ask for confirmation.
 - The **Franchise** folder is fixed: it cannot be renamed, recolored or deleted.

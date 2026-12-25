@@ -20,13 +20,17 @@ export function selectTags(
 export function matchesTags(
   itemTagIds: ReadonlySet<number>,
   selection: TagSelection,
-  mode: MatchMode
+  mode: MatchMode,
+  withDescendants?: (id: number) => ReadonlySet<number>
 ): boolean {
-  if (selection.excluded.some((id) => itemTagIds.has(id))) return false
+  const has = (id: number): boolean => {
+    if (!withDescendants) return itemTagIds.has(id)
+    for (const candidate of withDescendants(id)) if (itemTagIds.has(candidate)) return true
+    return false
+  }
+  if (selection.excluded.some(has)) return false
   if (selection.included.length === 0) return true
-  return mode === 'all'
-    ? selection.included.every((id) => itemTagIds.has(id))
-    : selection.included.some((id) => itemTagIds.has(id))
+  return mode === 'all' ? selection.included.every(has) : selection.included.some(has)
 }
 
 export function matchesSearch(normalizedName: string, terms: readonly string[]): boolean {

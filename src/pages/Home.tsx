@@ -1,3 +1,4 @@
+import { useTagTree } from '../hooks/useTagTree'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ConfirmDialog from '../components/item/ConfirmDialog'
 import InlineError from '../components/item/InlineError'
@@ -23,6 +24,7 @@ export default function Home() {
   const [pendingDelete, setPendingDelete] = useState<{ id: number; filename: string } | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const { tracks, mixtapes, tags: allTags, categories } = useLibrary()
+  const tree = useTagTree()
   const { tagFilters, clearTagFilter, sort, search, typeFilter, unreviewedOnly, matchMode } =
     useFilters()
   const { currentTrack, isPlaying, toggleTrack } = usePlayer()
@@ -147,7 +149,7 @@ export default function Home() {
           {activeFilters.map((tag) => (
             <TagBubble
               key={tag.id}
-              name={tag.name}
+              name={tree.pathText(tag.id, tag.name)}
               color={categories.find((category) => category.id === tag.categoryId)?.color}
               mode={tagFilters[tag.id]}
               onClick={() => clearTagFilter(tag.id)}

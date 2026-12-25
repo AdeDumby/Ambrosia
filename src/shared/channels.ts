@@ -10,6 +10,7 @@ export const CHANNELS = {
   untagTrack: 'tags:untag-track',
   addTagToTrackByName: 'tags:add-to-track-by-name',
   setTagCategory: 'tags:set-category',
+  setTagParent: 'tags:set-parent',
   listTracks: 'tracks:list',
   getTrack: 'tracks:get',
   setTrackKind: 'tracks:set-kind',

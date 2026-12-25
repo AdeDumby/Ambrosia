@@ -4,9 +4,11 @@ import { normalizeForSearch } from '../lib/search'
 import type { Mixtape } from '../shared/mixtape'
 import { useFilters } from '../store/FilterContext'
 import { useLibrary } from '../store/LibraryContext'
+import { useTagTree } from './useTagTree'
 
 export function useVisibleMixtapes(): Mixtape[] {
   const { mixtapes, tags } = useLibrary()
+  const tree = useTagTree()
   const { typeFilter, matchMode, tagFilters, search } = useFilters()
 
   return useMemo(() => {
@@ -17,7 +19,12 @@ export function useVisibleMixtapes(): Mixtape[] {
     return mixtapes.filter(
       (mixtape) =>
         matchesSearch(normalizeForSearch(mixtape.name), terms) &&
-        matchesTags(new Set(mixtape.tags.map((tag) => tag.id)), selection, matchMode)
+        matchesTags(
+          new Set(mixtape.tags.map((tag) => tag.id)),
+          selection,
+          matchMode,
+          tree.withDescendants
+        )
     )
-  }, [mixtapes, tags, typeFilter, matchMode, tagFilters, search])
+  }, [mixtapes, tags, tree, typeFilter, matchMode, tagFilters, search])
 }

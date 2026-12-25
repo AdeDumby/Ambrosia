@@ -36,3 +36,16 @@ export function sortTrackTags<T extends { name: string; folderOrder: number | nu
     (a, b) => order(a.folderOrder) - order(b.folderOrder) || compareNames(a.name, b.name)
   )
 }
+
+export const PATH_SEPARATOR = '>'
+
+export function splitTagPath(raw: string): string[] {
+  return raw
+    .split(PATH_SEPARATOR)
+    .map(formatTagName)
+    .filter((part) => part !== '')
+}
+
+export function joinTagPath(names: readonly string[]): string {
+  return names.join(` ${PATH_SEPARATOR} `)
+}

@@ -3,6 +3,7 @@ import ConfirmDialog from '../components/item/ConfirmDialog'
 import InlineError from '../components/item/InlineError'
 import TrackItem from '../components/item/TrackItem'
 import TagColumn from '../components/feature/TagColumn'
+import { useTagTree } from '../hooks/useTagTree'
 import { useTrackActions } from '../hooks/useTrackActions'
 import { deleteDialogText } from '../lib/deleteDialog'
 import { useLibrary } from '../store/LibraryContext'
@@ -21,6 +22,7 @@ export default function Review() {
   const { tracks, tags: allTags, categories } = useLibrary()
   const { currentTrack, isPlaying, toggleTrack, playTrack } = usePlayer()
   const { settings } = useSettings()
+  const tree = useTagTree()
   const { addTag, createTag, removeTag, setReviewed, deleteTrack, renameTrack } = useTrackActions()
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 32))
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -81,6 +83,10 @@ export default function Review() {
     else void addTag(current.id, tagId)
   }
 
+  const columnTags = (categoryId: number | null) =>
+    tree
+      .inDisplayOrder(categoryId)
+      .map((tag) => ({ id: tag.id, name: tree.pathText(tag.id, tag.name) }))
   const hiddenFolders = new Set(settings.review.hiddenFolders.map((name) => name.toLowerCase()))
   const columns = categories
     .filter((category) => !hiddenFolders.has(category.name.toLowerCase()))
@@ -88,9 +94,9 @@ export default function Review() {
       id: category.id,
       name: category.name,
       color: category.color,
-      tags: allTags.filter((tag) => tag.categoryId === category.id)
+      tags: columnTags(category.id)
     }))
-  const ungrouped = allTags.filter((tag) => tag.categoryId === null)
+  const ungrouped = columnTags(null)
   const dialog = deleteDialogText(current.filename)
 
   return (

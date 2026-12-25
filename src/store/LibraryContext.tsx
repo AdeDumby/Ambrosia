@@ -25,6 +25,8 @@ type LibraryState = {
   mixtapes: Mixtape[]
   refreshMixtapes: () => Promise<void>
   moveTag: (tagId: number, categoryId: number | null) => Promise<void>
+  setTagParent: (tagId: number, parentId: number | null) => Promise<void>
+  createSubTag: (name: string, parentId: number) => Promise<void>
   renameTag: (id: number, name: string) => Promise<void>
   mergeTags: (keepId: number, removeId: number, name: string) => Promise<void>
   createFolder: (name: string) => Promise<void>
@@ -81,17 +83,26 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const moveTag = useCallback(
     async (tagId: number, categoryId: number | null) => {
       await window.api.setTagCategory(tagId, categoryId)
-      const folders = await window.api.listCategories()
-      const folder = folders.find((candidate) => candidate.id === categoryId)
-      patchTracks([tagId], (tag) => ({
-        ...tag,
-        color: folder?.color ?? null,
-        folderOrder: folder?.sortOrder ?? 0
-      }))
-      setCategories(folders)
-      await Promise.all([refreshTags(), refreshMixtapes()])
+      setCategories(await window.api.listCategories())
+      await Promise.all([refreshTracks(), refreshTags()])
     },
-    [patchTracks, refreshTags, refreshMixtapes]
+    [refreshTracks, refreshTags]
+  )
+
+  const setTagParent = useCallback(
+    async (tagId: number, parentId: number | null) => {
+      await window.api.setTagParent(tagId, parentId)
+      await Promise.all([refreshTracks(), refreshTags()])
+    },
+    [refreshTracks, refreshTags]
+  )
+
+  const createSubTag = useCallback(
+    async (name: string, parentId: number) => {
+      await window.api.createTag(name, null, parentId)
+      await refreshTags()
+    },
+    [refreshTags]
   )
 
   const renameTag = useCallback(
@@ -169,6 +180,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         mixtapes,
         refreshMixtapes,
         moveTag,
+        setTagParent,
+        createSubTag,
         renameTag,
         mergeTags,
         createFolder,

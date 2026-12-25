@@ -7,6 +7,7 @@ import {
   type MixtapeLayer
 } from '../../src/shared/mixtape.ts'
 import { foldText, sortTrackTags } from '../../src/shared/tags.ts'
+import { removeUnusedLooseTags } from './tag.services.ts'
 import type { TrackTag } from '../../src/shared/types.ts'
 
 type MixtapeRow = { id: number; name: string; master: number; createdAt: string }
@@ -171,13 +172,7 @@ export function deleteMixtape(db: DatabaseSync, id: number): void {
     const result = db.prepare('DELETE FROM mixtape WHERE id = ?').run(id)
     if (Number(result.changes) === 0) throw new Error('That mixtape does not exist.')
 
-    const unused = db.prepare(
-      `DELETE FROM tag
-       WHERE id = ? AND category_id IS NULL
-         AND NOT EXISTS (SELECT 1 FROM track_tag WHERE tag_id = ?)
-         AND NOT EXISTS (SELECT 1 FROM mixtape_tag WHERE tag_id = ?)`
-    )
-    for (const tagId of tagIds) unused.run(tagId, tagId, tagId)
+    removeUnusedLooseTags(db, tagIds)
     db.exec('COMMIT')
   } catch (error) {
     db.exec('ROLLBACK')

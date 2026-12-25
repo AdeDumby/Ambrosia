@@ -19,6 +19,7 @@ export function openDatabase(file: string): DatabaseSync {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA foreign_keys = ON')
   db.exec(SCHEMA)
+  addColumnIfMissing(db, 'tag', 'parent_id', 'INTEGER REFERENCES tag(id) ON DELETE SET NULL')
   addColumnIfMissing(db, 'track', 'deleted', 'INTEGER NOT NULL DEFAULT 0')
   addColumnIfMissing(db, 'track', 'original_path', 'TEXT')
   addColumnIfMissing(db, 'track', 'loudness_lufs', 'REAL')

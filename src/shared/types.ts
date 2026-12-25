@@ -43,6 +43,7 @@ export type Tag = {
   id: number
   name: string
   categoryId: number | null
+  parentId: number | null
 }
 
 export type LibraryPaths = {

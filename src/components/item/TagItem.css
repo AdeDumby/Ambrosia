@@ -42,3 +42,40 @@
 .tag-item.exclude .tag-item-name {
   text-decoration: line-through;
 }
+
+.tag-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.tag-row .tag-item {
+  flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+}
+
+.tag-toggle,
+.tag-toggle-space {
+  flex-shrink: 0;
+  width: 16px;
+}
+
+.tag-toggle {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tag-toggle:hover {
+  color: var(--accent);
+}
+
+.tag-add-sub {
+  padding-right: 4px;
+  padding-bottom: 4px;
+}

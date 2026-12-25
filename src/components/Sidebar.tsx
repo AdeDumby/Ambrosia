@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent, type MouseEvent } from 'react'
+import { useMemo, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { isProtectedFolder, MAX_FOLDER_NAME } from '../shared/folders'
 import type { Tag, TagCategory } from '../shared/types'
 import AddField from './item/AddField'
@@ -6,11 +6,14 @@ import ColorDialog from './item/ColorDialog'
 import ConfirmDialog from './item/ConfirmDialog'
 import ContextMenu, { type MenuItem } from './item/ContextMenu'
 import MergeTagDialog from './feature/MergeTagDialog'
+import MoveIntoTagDialog from './feature/MoveIntoTagDialog'
 import FolderItem from './item/FolderItem'
 import InlineError from './item/InlineError'
 import SegmentedControl from './item/SegmentedControl'
 import TagItem from './item/TagItem'
 import { isFiltering, selectTags, shouldShowTag } from '../lib/filterTags'
+import { useTagTree } from '../hooks/useTagTree'
+import { withAncestors, type TreeTag } from '../lib/tagTree'
 import { useVisibleMixtapes } from '../hooks/useVisibleMixtapes'
 import { useVisibleTracks } from '../hooks/useVisibleTracks'
 import { useFilters, type MatchMode, type TypeFilter } from '../store/FilterContext'
@@ -66,8 +69,11 @@ export default function Sidebar() {
     deleteFolder,
     refreshTracks,
     renameTag,
-    mergeTags
+    mergeTags,
+    setTagParent,
+    createSubTag
   } = useLibrary()
+  const tree = useTagTree()
   const {
     matchMode,
     setMatchMode,
@@ -90,6 +96,9 @@ export default function Sidebar() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editingTagId, setEditingTagId] = useState<number | null>(null)
   const [merging, setMerging] = useState<Tag | null>(null)
+  const [movingInto, setMovingInto] = useState<Tag | null>(null)
+  const [addingUnder, setAddingUnder] = useState<number | null>(null)
+  const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set())
   const [recoloring, setRecoloring] = useState<TagCategory | null>(null)
   const [deleting, setDeleting] = useState<Deleting | null>(null)
   const [folderError, setFolderError] = useState<string | null>(null)
@@ -103,10 +112,15 @@ export default function Sidebar() {
     const result = new Map<number, number>()
     const shown = typeFilter === 'mixtape' ? visibleMixtapes : visibleTracks
     for (const item of shown) {
-      for (const tag of item.tags) result.set(tag.id, (result.get(tag.id) ?? 0) + 1)
+      for (const id of withAncestors(
+        item.tags.map((tag) => tag.id),
+        tree
+      )) {
+        result.set(id, (result.get(id) ?? 0) + 1)
+      }
     }
     return result
-  }, [visibleTracks, visibleMixtapes, typeFilter])
+  }, [visibleTracks, visibleMixtapes, typeFilter, tree])
 
   const hiding =
     hideUnmatched &&
@@ -116,7 +130,12 @@ export default function Sidebar() {
       search,
       selection: selectTags(tagFilters, new Set(tags.map((tag) => tag.id)))
     })
-  const showTag = (tag: Tag) => shouldShowTag(tag.id, counts, tagFilters, hiding)
+  const showTag = (tag: { id: number }) => {
+    for (const id of tree.withDescendants(tag.id)) {
+      if (shouldShowTag(id, counts, tagFilters, hiding)) return true
+    }
+    return false
+  }
 
   const deleteSummary = useMemo(() => {
     if (!deleting) return null
@@ -215,6 +234,35 @@ export default function Sidebar() {
   function tagMenuItems(tag: Tag): MenuItem[] {
     return [
       {
+        label: 'Add a sub-tag',
+        onSelect: () => {
+          setMenu(null)
+          setCollapsed((previous) => {
+            const next = new Set(previous)
+            next.delete(tag.id)
+            return next
+          })
+          setAddingUnder(tag.id)
+        }
+      },
+      {
+        label: 'Put inside another tag',
+        disabled: tags.length < 2,
+        onSelect: () => {
+          setMenu(null)
+          setMovingInto(tag)
+        }
+      },
+      {
+        label:
+          tag.parentId === null ? 'Already at the top of its folder' : 'Take out of its parent tag',
+        disabled: tag.parentId === null,
+        onSelect: () => {
+          setMenu(null)
+          void setTagParent(tag.id, null)
+        }
+      },
+      {
         label: 'Rename',
         onSelect: () => {
           setMenu(null)
@@ -246,23 +294,64 @@ export default function Sidebar() {
     ]
   }
 
-  function renderTag(tag: Tag) {
+  function toggleBranch(id: number) {
+    setCollapsed((previous) => {
+      const next = new Set(previous)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function renderBranch(tag: TreeTag, depth: number): ReactNode {
+    const shownChildren = tree.childrenOf(tag.id).filter(showTag)
+    const open = !collapsed.has(tag.id)
+    const adding = addingUnder === tag.id
     return (
-      <TagItem
-        key={tag.id}
-        name={tag.name}
-        count={counts.get(tag.id) ?? 0}
-        state={tagFilters[tag.id]}
-        editing={editingTagId === tag.id}
-        onClick={() => cycleTagFilter(tag.id)}
-        onDoubleClick={() => setEditingTagId(tag.id)}
-        onContextMenu={(event) => openTagMenu(event, tag)}
-        onSubmitName={async (next) => {
-          await renameTag(tag.id, next)
-          setEditingTagId(null)
-        }}
-        onCancelEdit={() => setEditingTagId(null)}
-      />
+      <div key={tag.id} className="tag-branch">
+        <div className="tag-row" style={{ paddingLeft: depth * 14 }}>
+          {shownChildren.length > 0 || adding ? (
+            <button
+              type="button"
+              className="tag-toggle"
+              aria-expanded={open}
+              aria-label={`${open ? 'Collapse' : 'Expand'} ${tag.name}`}
+              onClick={() => toggleBranch(tag.id)}
+            >
+              {open ? '▾' : '▸'}
+            </button>
+          ) : (
+            <span className="tag-toggle-space" aria-hidden="true" />
+          )}
+          <TagItem
+            name={tag.name}
+            count={counts.get(tag.id) ?? 0}
+            state={tagFilters[tag.id]}
+            editing={editingTagId === tag.id}
+            onClick={() => cycleTagFilter(tag.id)}
+            onDoubleClick={() => setEditingTagId(tag.id)}
+            onContextMenu={(event) => openTagMenu(event, tag as Tag)}
+            onSubmitName={async (next) => {
+              await renameTag(tag.id, next)
+              setEditingTagId(null)
+            }}
+            onCancelEdit={() => setEditingTagId(null)}
+          />
+        </div>
+        {adding && open && (
+          <div className="tag-add-sub" style={{ paddingLeft: (depth + 1) * 14 + 16 }}>
+            <AddField
+              label={`New sub-tag of ${tag.name}`}
+              placeholder={`+ inside ${tag.name}`}
+              onSubmit={async (name) => {
+                await createSubTag(name, tag.id)
+                setAddingUnder(null)
+              }}
+            />
+          </div>
+        )}
+        {open && shownChildren.map((child) => renderBranch(child, depth + 1))}
+      </div>
     )
   }
 
@@ -313,7 +402,7 @@ export default function Sidebar() {
     }
   }
 
-  const ungroupedTags = tags.filter((tag) => tag.categoryId === null).filter(showTag)
+  const ungroupedTags = tree.roots(null).filter(showTag)
 
   return (
     <aside className="sidebar">
@@ -370,7 +459,7 @@ export default function Sidebar() {
       >
         {categories.map((category) => {
           const protectedFolder = isProtectedFolder(category.name)
-          const folderTags = tags.filter((tag) => tag.categoryId === category.id).filter(showTag)
+          const folderTags = tree.roots(category.id).filter(showTag)
           if (hiding && folderTags.length === 0) return null
           return (
             <FolderItem
@@ -396,14 +485,14 @@ export default function Sidebar() {
               onDrop={handleDrop}
               onDragEnd={resetDrag}
             >
-              {folderTags.map(renderTag)}
+              {folderTags.map((tag) => renderBranch(tag, 0))}
             </FolderItem>
           )
         })}
 
         {ungroupedTags.length > 0 && (
           <FolderItem name="Ungrouped" color="#888888">
-            {ungroupedTags.map(renderTag)}
+            {ungroupedTags.map((tag) => renderBranch(tag, 0))}
           </FolderItem>
         )}
       </div>
@@ -415,6 +504,15 @@ export default function Sidebar() {
           title={menu.kind === 'tag' ? `Move "${menu.tag.name}" to` : menu.folder.name}
           items={menu.kind === 'tag' ? tagMenuItems(menu.tag) : folderMenuItems(menu.folder)}
           onClose={() => setMenu(null)}
+        />
+      )}
+
+      {movingInto && (
+        <MoveIntoTagDialog
+          key={movingInto.id}
+          tag={movingInto}
+          onMove={(parentId) => setTagParent(movingInto.id, parentId)}
+          onClose={() => setMovingInto(null)}
         />
       )}
 

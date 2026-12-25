@@ -2,6 +2,7 @@ import { memo, useState, type MouseEvent } from 'react'
 import { textOffsetAt } from '../../lib/caret'
 import { MAX_MIXTAPE_NAME, type Mixtape } from '../../shared/mixtape'
 import InlineEdit from './InlineEdit'
+import { useTagTree } from '../../hooks/useTagTree'
 import TagBubble from './TagBubble'
 import TagInput, { type TagOption } from './TagInput'
 import TrackActions from './TrackActions'
@@ -37,6 +38,7 @@ function MixtapeItem({
 }: Props) {
   const [caret, setCaret] = useState<number | null>(null)
   const { id, name, layers, tags } = mixtape
+  const tree = useTagTree()
   const ownedIds = new Set(tags.map((tag) => tag.id))
   const date = savedOn(mixtape.createdAt)
 
@@ -78,13 +80,17 @@ function MixtapeItem({
           {tags.map((tag) => (
             <TagBubble
               key={tag.id}
-              name={tag.name}
+              name={tree.pathText(tag.id, tag.name)}
               color={tag.color ?? undefined}
               onRemove={() => onRemoveTag(id, tag.id)}
             />
           ))}
           <TagInput
-            getOptions={() => getTagOptions().filter((tag) => !ownedIds.has(tag.id))}
+            getOptions={() =>
+              getTagOptions()
+                .filter((tag) => !ownedIds.has(tag.id))
+                .map((tag) => ({ id: tag.id, name: tree.pathText(tag.id, tag.name) }))
+            }
             onAdd={(tagId) => onAddTag(id, tagId)}
             onCreate={(tagName) => onCreateTag(id, tagName)}
           />
