@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { errorMessage } from '../lib/errors'
 import { isProtectedFolder, MAX_FOLDER_NAME } from '../shared/folders'
 import type { Tag, TagCategory } from '../shared/types'
@@ -13,6 +13,7 @@ import InlineError from './item/InlineError'
 import SegmentedControl from './item/SegmentedControl'
 import TagItem from './item/TagItem'
 import { isFiltering, selectTags, shouldShowTag } from '../lib/filterTags'
+import { useDragAutoScroll } from '../hooks/useDragAutoScroll'
 import { useTagTree } from '../hooks/useTagTree'
 import { withAncestors, type TreeTag } from '../lib/tagTree'
 import { useVisibleMixtapes } from '../hooks/useVisibleMixtapes'
@@ -55,6 +56,26 @@ function deleteMessage(deleting: Deleting, summary: { tags: number; tracks: numb
     return `Delete ${name} and its ${plural(summary.tags, 'tag')}? ${effect} This cannot be undone.`
   }
   return `Delete ${name}? Its ${plural(summary.tags, 'tag')} will move to Ungrouped, and any used by no track are removed.`
+}
+
+const FOLDED_KEY = 'ambrosia.foldedFolders'
+
+function readFoldedFolders(): ReadonlySet<string> {
+  try {
+    const raw = window.localStorage.getItem(FOLDED_KEY)
+    const parsed: unknown = raw ? JSON.parse(raw) : []
+    return new Set(Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function saveFoldedFolders(keys: ReadonlySet<string>): void {
+  try {
+    window.localStorage.setItem(FOLDED_KEY, JSON.stringify([...keys]))
+  } catch {
+    void 0
+  }
 }
 
 export default function Sidebar() {
@@ -100,6 +121,9 @@ export default function Sidebar() {
   const [movingInto, setMovingInto] = useState<Tag | null>(null)
   const [addingUnder, setAddingUnder] = useState<number | null>(null)
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set())
+  const [foldedFolders, setFoldedFolders] = useState<ReadonlySet<string>>(readFoldedFolders)
+  const asideRef = useRef<HTMLElement>(null)
+  useDragAutoScroll(asideRef)
   const [recoloring, setRecoloring] = useState<TagCategory | null>(null)
   const [deleting, setDeleting] = useState<Deleting | null>(null)
   const [folderError, setFolderError] = useState<string | null>(null)
@@ -330,6 +354,21 @@ export default function Sidebar() {
     }
   }
 
+  function toggleFolder(key: string) {
+    setFoldedFolders((previous) => {
+      const next = new Set(previous)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      saveFoldedFolders(next)
+      return next
+    })
+  }
+
+  const hasChosenTag = (roots: readonly TreeTag[]) =>
+    roots.some((root) =>
+      [...tree.withDescendants(root.id)].some((id) => tagFilters[id] !== undefined)
+    )
+
   function toggleBranch(id: number) {
     setCollapsed((previous) => {
       const next = new Set(previous)
@@ -467,7 +506,7 @@ export default function Sidebar() {
   const ungroupedTags = tree.roots(null).filter(showTag)
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" ref={asideRef}>
       <AddField label="Create folder" placeholder="+ Create folder" onSubmit={createFolder} />
 
       {folderError && <InlineError message={folderError} onDismiss={() => setFolderError(null)} />}
@@ -528,6 +567,9 @@ export default function Sidebar() {
               key={category.id}
               name={category.name}
               color={category.color}
+              collapsed={foldedFolders.has(String(category.id))}
+              marked={hasChosenTag(folderTags)}
+              onToggle={() => toggleFolder(String(category.id))}
               draggable
               isDragging={draggedId === category.id}
               dropIndicator={
@@ -553,7 +595,13 @@ export default function Sidebar() {
         })}
 
         {ungroupedTags.length > 0 && (
-          <FolderItem name="Ungrouped" color="#888888">
+          <FolderItem
+            name="Ungrouped"
+            color="#888888"
+            collapsed={foldedFolders.has('ungrouped')}
+            marked={hasChosenTag(ungroupedTags)}
+            onToggle={() => toggleFolder('ungrouped')}
+          >
             {ungroupedTags.map((tag) => renderBranch(tag, 0))}
           </FolderItem>
         )}

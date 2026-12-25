@@ -128,6 +128,8 @@ The main page lists your tracks. On the left, tags are grouped in **folders**.
   - A tag name cannot contain `>`, and names stay unique across the whole library: `Paris` can exist only once, so a tag that already lives somewhere else is refused when you type it under another parent. Merging a tag into one of its own sub-tags is refused: take it out first.
   - A tag without a folder that still has tags inside it stays until those are gone too.
 - A tag without a folder is listed under **Ungrouped**, and disappears by itself when no track uses it.
+- **Fold a folder** with the small arrow before its name (Ungrouped too). A dot on a folded folder means a tag inside it is chosen. Folded folders are remembered after a restart.
+- **Dragging near the top or bottom edge of the sidebar scrolls it**, faster the closer you get to the edge, so a tag can be dropped on a parent that is out of view.
 - **Create a folder** with the field at the top of the sidebar. Drag folders to reorder them. Double-click to rename. Right-click for **Recolor**, **Rename**, and two ways to delete: with its tags, or keeping its tags as Ungrouped. Both ask for confirmation.
 - The **Franchise** folder is fixed: it cannot be renamed, recolored or deleted.
 

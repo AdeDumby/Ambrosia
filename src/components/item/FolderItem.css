@@ -52,3 +52,27 @@
 .folder-block.drop-after::after {
   bottom: -1px;
 }
+
+.folder-toggle {
+  flex-shrink: 0;
+  width: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.folder-toggle:hover {
+  color: var(--accent);
+}
+
+.folder-marked {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}

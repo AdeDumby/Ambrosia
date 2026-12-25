@@ -10,6 +10,9 @@ type Props = {
   isDragging?: boolean
   dropIndicator?: 'before' | 'after' | null
   editing?: boolean
+  collapsed?: boolean
+  marked?: boolean
+  onToggle?: () => void
   maxNameLength?: number
   onStartEdit?: () => void
   onSubmitName?: (name: string) => Promise<void>
@@ -29,6 +32,9 @@ export default function FolderItem({
   isDragging = false,
   dropIndicator = null,
   editing = false,
+  collapsed = false,
+  marked = false,
+  onToggle,
   maxNameLength,
   onStartEdit,
   onSubmitName,
@@ -53,6 +59,17 @@ export default function FolderItem({
       onDragEnd={onDragEnd}
     >
       <div className="folder-item" onContextMenu={onContextMenu} onDoubleClick={onStartEdit}>
+        {onToggle && (
+          <button
+            type="button"
+            className="folder-toggle"
+            aria-expanded={!collapsed}
+            aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${name}`}
+            onClick={onToggle}
+          >
+            {collapsed ? '▸' : '▾'}
+          </button>
+        )}
         {draggable && !editing && (
           <span className="folder-grip" aria-hidden="true">
             ⋮⋮
@@ -69,8 +86,9 @@ export default function FolderItem({
         ) : (
           <span className="folder-name">{name}</span>
         )}
+        {collapsed && marked && <span className="folder-marked" title="A tag in here is chosen" />}
       </div>
-      {children}
+      {!collapsed && children}
     </div>
   )
 }
